@@ -60,7 +60,7 @@
 
 ## Requisitos
 
-- [apus](https://github.com/miguelacaceresrios/Apus) 2.1 o superior, en el `PATH` o configurado en `apus.path`. Desde la 2.2, la extensión lee la salida JSON de apus en lugar de sus mensajes.
+- [apus](https://github.com/miguelacaceresrios/Apus) 2.1 o superior, en el `PATH` o configurado en `apus.path`. Desde la 2.2, la extensión lee la salida JSON de apus en lugar de sus mensajes. Desde la 2.4, los repos que abrís también aparecen en la biblioteca de apus.
 - La extensión Git de VS Code, que ya viene incluida.
 
 Si la extensión no encuentra apus, ofrece descargarlo o elegir el binario. En Windows tiene que ser `apus.exe`: `apusw.exe` es la versión de ventana y muestra los errores en diálogos.
