@@ -60,7 +60,7 @@
 
 ## Requirements
 
-- [apus](https://github.com/miguelacaceresrios/Apus) 2.1 or later, on your `PATH` or set in `apus.path`. With 2.2 or later the extension reads apus's JSON output instead of its messages.
+- [apus](https://github.com/miguelacaceresrios/Apus) 2.1 or later, on your `PATH` or set in `apus.path`. With 2.2 or later the extension reads apus's JSON output instead of its messages. With 2.4 or later, the repositories you open also show up in the apus library.
 - VS Code's built-in Git extension.
 
 If the extension can't find apus, it offers to download it or pick the binary. On Windows it must be `apus.exe`: `apusw.exe` is the windowed build and reports errors in dialog boxes.
