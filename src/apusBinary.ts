@@ -45,6 +45,9 @@ export class ApusBinary implements vscode.Disposable {
       void vscode.commands.executeCommand('setContext', 'apus.binaryMissing', !next.ok);
       if (next.ok) {
         this.log.info(`apus binary: ${next.path}`);
+        if (next.ignored) {
+          this.log.warn(`apus.path ignored (${next.ignored.problem}: ${next.ignored.path}); using the one on the PATH`);
+        }
       } else {
         this.log.warn(`apus binary not available: ${next.problem}${next.path ? ` (${next.path})` : ''}`);
       }
