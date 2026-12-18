@@ -97,7 +97,7 @@ And check that:
 
 ## Releases
 
-Maintainers only: move the `## Unreleased` notes under `## X.Y.Z - YYYY-MM-DD`, bump `version` in `package.json`, then push a `vX.Y.Z` tag. The release workflow runs the tests, attaches the `.vsix` to a GitHub Release with those notes, and publishes to the Marketplace and Open VSX when their tokens are set.
+Maintainers only: move the `## Unreleased` notes under `## X.Y.Z - YYYY-MM-DD`, bump `version` in `package.json`, and push to `main`. When `main` gets a version with no tag yet, the release workflow tags it, runs the tests, attaches the `.vsix` to a GitHub Release with those notes, and publishes to the Marketplace and Open VSX when their tokens are set.
 
 ## License
 
