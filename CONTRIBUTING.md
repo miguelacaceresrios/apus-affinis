@@ -15,7 +15,61 @@ npm install
 npm test
 ```
 
-Press **F5** to open a VS Code window with the extension loaded from source. The rest of the scripts, and a map of the source, are in the [Development](README.md#development) section of the README.
+Press **F5** to open a VS Code window with the extension loaded from source. The rest of the scripts, and a map of the source, are in [Project layout](#project-layout).
+
+## Project layout
+
+```
+apus-affinis/
+├── src/
+│   ├── extension.ts        activation: wires the pieces together
+│   ├── commands.ts
+│   ├── config.ts           validated apus.* settings
+│   ├── apusBinary.ts       where apus is, and what to do when it isn't
+│   ├── core/               no VS Code imports, unit tested
+│   │   ├── apus.ts         running apus and reading its output
+│   │   ├── binary.ts       finding the binary
+│   │   ├── git.ts          auto-commits, last push, remotes, init
+│   │   ├── glob.ts         apus.ignorePatterns, without regular expressions
+│   │   ├── inspect.ts      what a folder is before adding it
+│   │   ├── lock.ts         cross-process lock
+│   │   ├── process.ts      shell-free processes
+│   │   ├── remote.ts       validating, showing and redacting URLs
+│   │   ├── safety.ts       the check before push
+│   │   ├── scheduler.ts    when to push
+│   │   ├── stores.ts       watched repositories, added folders, findings let through
+│   │   └── time.ts         localized times and countdowns
+│   ├── git/api.ts          VS Code's Git extension API
+│   ├── repos/              one controller per repository, and the registry
+│   └── ui/                 status bar, view, menu, folder, URL and review flows, notifications
+├── l10n/                   runtime translations
+├── package.nls*.json       manifest translations
+├── media/walkthrough/      theme-aware illustrations for the guide
+├── images/                 Marketplace icon, activity bar icon, icon font
+├── scripts/
+│   ├── icons.mjs           builds the icons from the apus shape
+│   └── integration.mjs     runs test/integration in your VS Code
+└── test/
+    ├── unit/               node:test, with real git in temp folders
+    └── integration/        inside VS Code, with the Git extension and apus
+```
+
+```bash
+npm install
+npm test               # core unit tests + translation coverage
+npm run test:coverage  # the same, with coverage of src/core (fails under 90% of lines)
+npm run test:integration  # inside a separate VS Code it downloads (set APUS_EXE to push for real)
+npm run lint           # ESLint, with type-aware rules
+npm run format         # Prettier (format:check in CI)
+npm run compile        # typecheck + esbuild bundle into dist/
+npm run l10n           # re-export strings after adding a message
+npm run icons          # rebuild activity.svg and apus-icons.woff
+npm run install-ext    # package the .vsix and install it into VS Code
+```
+
+Press **F5** to open a VS Code window with the extension loaded from source.
+
+The unit tests never contain a real-looking secret: the fake tokens in `test/unit/safety.test.ts` are assembled at runtime, so neither the check nor GitHub's push protection trips on this repository.
 
 ## Before opening a pull request
 
