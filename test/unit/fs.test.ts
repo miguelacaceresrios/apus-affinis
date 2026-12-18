@@ -74,6 +74,13 @@ test('findApus usa la ruta configurada y rechaza rutas relativas', async () => {
   assert.deepEqual(await findApus(`bin/${EXE}`, {}), { ok: false, problem: 'notAbsolute', path: `bin/${EXE}` });
 });
 
+test('findApus usa el PATH si la ruta configurada no sirve', async () => {
+  const dir = await tempDir();
+  const bin = await fakeBinary(dir);
+  const gone = path.join(dir, 'gone', EXE);
+  assert.deepEqual(await findApus(gone, { PATH: dir }), { ok: true, path: bin, ignored: { problem: 'missing', path: gone } });
+});
+
 test('findApus en Windows cambia apusw.exe por apus.exe y rechaza scripts', { skip: !windows }, async () => {
   const dir = await tempDir();
   const apusw = await fakeBinary(dir, 'apusw.exe');

@@ -14,7 +14,9 @@ export type BinaryProblem =
   /** apus.path apunta a algo que no existe o no se puede ejecutar. */
   | 'missing';
 
-export type BinaryLookup = { ok: true; path: string } | { ok: false; problem: BinaryProblem; path?: string };
+export type BinaryLookup =
+  /** `ignored`: apus.path no servía y se usó el del PATH. */
+  { ok: true; path: string; ignored?: { problem: BinaryProblem; path: string } } | { ok: false; problem: BinaryProblem; path?: string };
 
 const isWindows = process.platform === 'win32';
 export const APUS_EXE = isWindows ? 'apus.exe' : 'apus';
@@ -39,15 +41,25 @@ export function apusDownload(platform: NodeJS.Platform = process.platform, arch:
 
 /**
  * Encuentra el binario de apus: la ruta configurada si hay una, si no el PATH.
+ * Si la ruta configurada no sirve (vieja, apusw.exe) pero hay apus en el PATH,
+ * se usa ese: mejor andar y avisar en el registro que quedarse sin apus.
  * En Windows solo acepta .exe: un .cmd, .bat o .sh necesita una shell, y eso es
  * justo lo que no queremos.
  */
 export async function findApus(configured: string, env: NodeJS.ProcessEnv = process.env): Promise<BinaryLookup> {
   const wanted = configured.trim();
-  if (wanted) {
-    return checkConfigured(wanted);
+  if (!wanted) {
+    return searchPath(env);
   }
+  const found = await checkConfigured(wanted);
+  if (found.ok) {
+    return found;
+  }
+  const fallback = await searchPath(env);
+  return fallback.ok ? { ...fallback, ignored: { problem: found.problem, path: found.path ?? wanted } } : found;
+}
 
+async function searchPath(env: NodeJS.ProcessEnv): Promise<BinaryLookup> {
   for (const dir of pathEntries(env)) {
     const candidate = path.join(dir, APUS_EXE);
     if (await isExecutable(candidate)) {
