@@ -32,7 +32,7 @@
 
 1. **Instalá** Apus affinis desde el [Marketplace](https://marketplace.visualstudio.com/items?itemName=miguelacaceresr.apus-affinis) — o con `code --install-extension miguelacaceresr.apus-affinis`.
 2. **Conseguí apus.** La primera vez, tocá **Descargar apus**: baja el binario justo para tu sistema.
-3. **Vigilá un repo.** Abrilo y tocá el 👁 al lado, en la vista Apus.
+3. **Vigilá un repo.** Abrilo y tocá **Vigilar** cuando apus te lo ofrezca — o el 👁 al lado, en la vista Apus.
 
 Listo. Seguí trabajando; cuando el repo lleva 2 minutos quieto, apus hace `add`, `commit` y `push`.
 
