@@ -1,19 +1,50 @@
 name: release
 
-# Al subir un tag vX.Y.Z: pruebas, .vsix, Release en GitHub con las notas del
-# CHANGELOG y, si están los tokens, publicación en el Marketplace y en Open VSX.
+# Sale una versión cuando llega a main un package.json con una versión que
+# todavía no tiene tag (o al subir el tag vX.Y.Z a mano): pruebas, .vsix,
+# Release en GitHub con las notas del CHANGELOG y, si están los tokens,
+# publicación en el Marketplace y en Open VSX. VS Code actualiza solo a quien
+# la instaló desde ahí.
 #
-#   git tag v0.4.0 && git push origin v0.4.0
+#   npm version minor --no-git-tag-version   # y la sección en el CHANGELOG
+#   git commit -am "build: 0.7.0" && git push
 
 on:
   push:
+    branches: [main]
+    paths: [package.json]
     tags: ['v*']
 
 permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: v
+        name: ¿versión nueva?
+        run: |
+          tag="v$(node -p 'require("./package.json").version')"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "$tag" ] || { echo "el tag es $GITHUB_REF_NAME y package.json dice $tag"; exit 1; }
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag ya salió: nada que publicar"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
+    needs: version
+    if: needs.version.outputs.new == 'true'
     runs-on: ubuntu-latest
     env:
       # Secretos del repo (Settings → Secrets and variables → Actions). Sin ellos, ese paso se saltea.
@@ -29,11 +60,6 @@ jobs:
 
       - run: npm ci
 
-      - name: el tag coincide con la versión de package.json
-        run: |
-          expected="v$(node -p 'require("./package.json").version')"
-          [ "$GITHUB_REF_NAME" = "$expected" ] || { echo "el tag es $GITHUB_REF_NAME y package.json dice $expected"; exit 1; }
-
       - name: pruebas
         run: npm test
 
@@ -41,12 +67,15 @@ jobs:
         run: npm run vsix
 
       - name: notas de la versión
-        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
+        run: node scripts/release-notes.mjs "${{ needs.version.outputs.tag }}" > notes.md
 
       - name: release en GitHub
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
-          name: Apus affinis ${{ github.ref_name }}
+          name: Apus affinis ${{ needs.version.outputs.tag }}
+          # Desde main el tag no existe todavía: se crea en este commit.
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           body_path: notes.md
           files: apus-affinis.vsix
           fail_on_unmatched_files: true
