@@ -32,7 +32,7 @@
 
 1. **Install** Apus affinis from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=miguelacaceresr.apus-affinis) — or `code --install-extension miguelacaceresr.apus-affinis`.
 2. **Get apus.** The first time, click **Download apus**: it fetches the right binary for your system.
-3. **Watch a repository.** Open it, and click the 👁 next to it in the Apus view.
+3. **Watch a repository.** Open it and click **Watch** when apus offers it — or the 👁 next to it in the Apus view.
 
 That's it. Keep working; when the repository has been quiet for 2 minutes, apus runs `add`, `commit` and `push`.
 

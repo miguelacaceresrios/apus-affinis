@@ -7,6 +7,7 @@ import { AllowList, FolderList, WatchStore } from './core/stores';
 import { getGitApi } from './git/api';
 import { Registry } from './repos/registry';
 import { Notifier } from './ui/notify';
+import { WatchOffer } from './ui/offer';
 import { ReposView } from './ui/reposView';
 import { confirmHeld } from './ui/safety';
 import { StatusBar } from './ui/statusBar';
@@ -64,7 +65,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<TestHa
   );
 
   const view = new ReposView(registry, binary);
-  context.subscriptions.push(registry, new StatusBar(registry, binary), view);
+  context.subscriptions.push(registry, new StatusBar(registry, binary), view, new WatchOffer(registry, binary, watchStore));
   registerCommands(context, registry, binary, log);
   void registry.restore();
   const { version } = context.extension.packageJSON as { version: string };

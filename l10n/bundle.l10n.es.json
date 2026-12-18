@@ -241,5 +241,7 @@
   "the repository to push to was not found": "no se encontró el repositorio al que sube",
   "the remote has commits you do not have": "el remoto tiene commits que vos no tenés",
   "the push failed": "el push falló",
-  "GPG needs your passphrase to sign. Push by hand once, and auto-commits go on": "GPG necesita tu contraseña para firmar. Subí a mano una vez y los auto-commits siguen"
+  "GPG needs your passphrase to sign. Push by hand once, and auto-commits go on": "GPG necesita tu contraseña para firmar. Subí a mano una vez y los auto-commits siguen",
+  "Not now": "Ahora no",
+  "apus · {0}: push it on its own? When it has been quiet for {1}, apus commits and pushes it.": "apus · {0}: ¿lo subo solo? Cuando lleve {1} quieto, apus hace commit y push."
 }

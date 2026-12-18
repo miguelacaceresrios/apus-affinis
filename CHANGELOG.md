@@ -2,6 +2,12 @@
 
 Notable changes to Apus affinis. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+**Added**
+
+- **Watch with one click.** When you open a repository with a URL that you never watched or paused, apus offers to watch it: **Watch** or **Not now**. It asks once per window, and *Not now* is remembered as paused.
+
 ## 0.6.0 - 2026-12-03
 
 **Added**
