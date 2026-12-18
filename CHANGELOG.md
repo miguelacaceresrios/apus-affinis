@@ -2,11 +2,15 @@
 
 Notable changes to Apus affinis. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.7.0 - 2026-12-18
 
 **Added**
 
 - **Watch with one click.** When you open a repository with a URL that you never watched or paused, apus offers to watch it: **Watch** or **Not now**. It asks once per window, and *Not now* is remembered as paused.
+
+**Fixes**
+
+- If `apus.path` points to a file that is gone, or to `apusw.exe`, and there is an apus on the `PATH`, that one is used instead of reporting apus as missing. The log says which setting was ignored.
 
 ## 0.6.0 - 2026-12-03
 
