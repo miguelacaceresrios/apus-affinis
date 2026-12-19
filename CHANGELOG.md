@@ -2,6 +2,14 @@
 
 Notable changes to Apus affinis. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.8.0 - 2026-12-19
+
+**Changed**
+
+- **The Apus view reads top to bottom.** Each repository opens with what needs your attention first, then three sections: *Now* (changes, commits not pushed, next push), *Where* (branch, URL, folder) and *History* (last push, auto-commits). Each row says one thing.
+- **A clearer status bar.** Every part has its own icon and room around it: changes, commits not pushed, the countdown and the time of the last push.
+- **The tooltip follows the same sections** as the view, with a problem, if there is one, at the top.
+
 ## 0.7.1 - 2026-12-19
 
 **Changed**

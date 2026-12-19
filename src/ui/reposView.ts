@@ -6,7 +6,7 @@ import { formatRelative } from '../core/time';
 import type { Registry } from '../repos/registry';
 import type { RepoController } from '../repos/repoController';
 import type { LostFolder } from '../repos/types';
-import { look, needsAttention, shortSummary, summary, tooltip } from './describe';
+import { countdown, look, needsAttention, shortSummary, summary, tooltip } from './describe';
 import { heldSummary, location, ruleText } from './safety';
 import {
   binaryProblem,
@@ -17,11 +17,15 @@ import {
   lostReason,
   reposWithChanges,
   tildify,
+  uncommitted,
   unpushed,
   when,
 } from './text';
 
-type Field = 'held' | 'error' | 'nested' | 'gone' | 'folder' | 'url' | 'branch' | 'history';
+type Field = 'held' | 'error' | 'nested' | 'gone' | 'changes' | 'unpushed' | 'next' | 'branch' | 'url' | 'folder' | 'lastPush' | 'history';
+
+/** La ficha de un repo se lee de arriba abajo: lo que pide atención, lo de ahora, dónde vive, qué pasó. */
+type Section = 'now' | 'where' | 'past';
 
 /**
  * Los nodos de la vista. Los comandos de los menús reciben el nodo: por eso
@@ -32,6 +36,7 @@ export type Node =
   | { kind: 'problem' }
   | { kind: 'repo'; repo: RepoController }
   | { kind: 'lost'; entry: LostFolder }
+  | { kind: 'section'; repo: RepoController; section: Section }
   | { kind: 'detail'; repo: RepoController; field: Field };
 
 const warningColor = new vscode.ThemeColor('problemsWarningIcon.foreground');
@@ -83,26 +88,31 @@ export class ReposView implements vscode.TreeDataProvider<Node>, vscode.Disposab
       const problem: Node[] = this.binary.state?.ok === false ? [{ kind: 'problem' }] : [];
       return [...problem, ...repos, ...lost];
     }
+    if (node.kind === 'section') {
+      return sectionFields(node.repo, node.section).map((field) => ({ kind: 'detail', repo: node.repo, field }));
+    }
     if (node.kind !== 'repo') {
       return [];
     }
     const { repo } = node;
-    const fields: Field[] = [];
     if (repo.missing) {
-      fields.push('gone');
-    } else {
-      if (repo.held) {
-        fields.push('held');
-      }
-      if (repo.lastError) {
-        fields.push('error');
-      }
-      if (repo.nested.length > 0) {
-        fields.push('nested');
-      }
-      fields.push('folder', 'url', 'branch', 'history');
+      return [{ kind: 'detail', repo, field: 'gone' }];
     }
-    return fields.map((field) => ({ kind: 'detail', repo, field }));
+    const alerts: Field[] = [];
+    if (repo.held) {
+      alerts.push('held');
+    }
+    if (repo.lastError) {
+      alerts.push('error');
+    }
+    if (repo.nested.length > 0) {
+      alerts.push('nested');
+    }
+    const sections: Section[] = ['now', 'where', 'past'];
+    return [
+      ...alerts.map((field): Node => ({ kind: 'detail', repo, field })),
+      ...sections.map((section): Node => ({ kind: 'section', repo, section })),
+    ];
   }
 
   getTreeItem(node: Node): vscode.TreeItem {
@@ -113,6 +123,8 @@ export class ReposView implements vscode.TreeDataProvider<Node>, vscode.Disposab
         return this.repoItem(node.repo);
       case 'lost':
         return lostItem(node.entry);
+      case 'section':
+        return sectionItem(node.repo, node.section);
       case 'detail':
         return detailItem(node.repo, node.field);
     }
@@ -234,6 +246,34 @@ function lostItem(entry: LostFolder): vscode.TreeItem {
   return item;
 }
 
+function sectionFields(c: RepoController, section: Section): Field[] {
+  switch (section) {
+    case 'now': {
+      const fields: Field[] = ['changes'];
+      if (c.ahead > 0) {
+        fields.push('unpushed');
+      }
+      fields.push('next');
+      return fields;
+    }
+    case 'where':
+      return ['branch', 'url', 'folder'];
+    case 'past':
+      return ['lastPush', 'history'];
+  }
+}
+
+function sectionItem(c: RepoController, section: Section): vscode.TreeItem {
+  const titles: Record<Section, string> = {
+    now: vscode.l10n.t('Now'),
+    where: vscode.l10n.t('Where'),
+    past: vscode.l10n.t('History'),
+  };
+  const item = new vscode.TreeItem(titles[section], vscode.TreeItemCollapsibleState.Expanded);
+  item.id = `section:${section}:${c.key}`;
+  return item;
+}
+
 function detailItem(c: RepoController, field: Field): vscode.TreeItem {
   const item = new vscode.TreeItem('');
   item.id = `${field}:${c.key}`;
@@ -292,6 +332,49 @@ function detailItem(c: RepoController, field: Field): vscode.TreeItem {
       item.command = command('apus.explainNested', vscode.l10n.t('Details'));
       break;
 
+    case 'changes': {
+      item.label = vscode.l10n.t('Changes');
+      const ignored = c.pending - c.relevant;
+      item.description =
+        c.pending === 0 ? vscode.l10n.t('none') : ignored > 0 ? vscode.l10n.t('{0} ({1} ignored)', c.pending, ignored) : String(c.pending);
+      item.iconPath = new vscode.ThemeIcon(c.pending === 0 ? 'check' : 'diff-modified');
+      item.tooltip = c.pending === 0 ? vscode.l10n.t('no changes') : uncommitted(c.pending);
+      break;
+    }
+
+    case 'unpushed':
+      item.label = vscode.l10n.t('Not pushed');
+      item.description = c.ahead === 1 ? vscode.l10n.t('1 commit') : vscode.l10n.t('{0} commits', c.ahead);
+      item.iconPath = new vscode.ThemeIcon('arrow-up');
+      item.tooltip = `${unpushed(c.ahead)}\n${vscode.l10n.t('Click to push now.')}`;
+      item.command = command('apus.pushNow', vscode.l10n.t('Push Now'));
+      break;
+
+    case 'next': {
+      item.label = vscode.l10n.t('Next push');
+      const next = countdown(c);
+      item.description = c.flying
+        ? vscode.l10n.t('pushing…')
+        : next
+          ? next
+          : !c.watching
+            ? vscode.l10n.t('paused')
+            : c.pending === 0
+              ? vscode.l10n.t('up to date')
+              : vscode.l10n.t('when you stop typing');
+      item.iconPath = new vscode.ThemeIcon(c.flying ? 'sync~spin' : c.watching ? 'watch' : 'debug-pause');
+      item.tooltip = c.watching ? vscode.l10n.t('Click to pause.') : vscode.l10n.t('Click to watch it.');
+      item.command = command('apus.toggleWatch', c.watching ? vscode.l10n.t('Pause') : vscode.l10n.t('Watch'));
+      break;
+    }
+
+    case 'lastPush':
+      item.label = vscode.l10n.t('Last push');
+      item.description = c.lastPushAt === undefined ? vscode.l10n.t('unknown') : formatRelative(c.lastPushAt, locale());
+      item.iconPath = new vscode.ThemeIcon('cloud-upload');
+      item.tooltip = c.lastPushAt === undefined ? undefined : when(c.lastPushAt);
+      break;
+
     case 'folder':
       item.label = vscode.l10n.t('Folder');
       item.description = tildify(c.root.fsPath);
@@ -302,7 +385,7 @@ function detailItem(c: RepoController, field: Field): vscode.TreeItem {
       break;
 
     case 'url':
-      item.label = vscode.l10n.t('URL');
+      item.label = vscode.l10n.t('Pushes to');
       if (c.remote) {
         item.description = shortUrl(c.remote.url);
         item.iconPath = new vscode.ThemeIcon('link');
@@ -318,20 +401,9 @@ function detailItem(c: RepoController, field: Field): vscode.TreeItem {
 
     case 'branch': {
       item.label = vscode.l10n.t('Branch');
-      const ahead = c.ahead > 0 ? ` ↑${c.ahead}` : '';
-      item.description = !c.branch
-        ? vscode.l10n.t('HEAD detached')
-        : c.upstream
-          ? `${c.branch}${ahead}`
-          : vscode.l10n.t('{0} (local)', c.branch);
+      item.description = !c.branch ? vscode.l10n.t('HEAD detached') : c.upstream ? c.branch : vscode.l10n.t('{0} (local)', c.branch);
       item.iconPath = new vscode.ThemeIcon('git-branch');
-      item.tooltip = [
-        c.branch && c.upstream ? `${c.branch} → ${c.upstream}` : undefined,
-        c.ahead > 0 ? unpushed(c.ahead) : undefined,
-        vscode.l10n.t('last push: {0}', c.lastPushAt === undefined ? vscode.l10n.t('unknown') : when(c.lastPushAt)),
-      ]
-        .filter(Boolean)
-        .join('\n');
+      item.tooltip = [c.branch && c.upstream ? `${c.branch} → ${c.upstream}` : undefined].filter(Boolean).join('\n');
       break;
     }
 

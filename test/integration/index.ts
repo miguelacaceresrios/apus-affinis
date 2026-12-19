@@ -53,13 +53,17 @@ export async function run(): Promise<void> {
   };
   const details = (c: RepoController) => {
     const node = view.getChildren().find((n) => n.kind === 'repo' && n.repo === c)!;
+    const flat = (n: Node): Node[] => (n.kind === 'section' ? view.getChildren(n) : [n]);
     return Object.fromEntries(
-      view.getChildren(node).map((n: Node) => {
-        const item = view.getTreeItem(n);
-        const label = typeof item.label === 'string' ? item.label : (item.label?.label ?? '');
-        const description = typeof item.description === 'string' ? item.description : '';
-        return [(n as { field: string }).field, { label, description, command: item.command?.command }];
-      }),
+      view
+        .getChildren(node)
+        .flatMap(flat)
+        .map((n: Node) => {
+          const item = view.getTreeItem(n);
+          const label = typeof item.label === 'string' ? item.label : (item.label?.label ?? '');
+          const description = typeof item.description === 'string' ? item.description : '';
+          return [(n as { field: string }).field, { label, description, command: item.command?.command }];
+        }),
     );
   };
 

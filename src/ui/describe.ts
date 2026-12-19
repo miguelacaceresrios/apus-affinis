@@ -126,6 +126,11 @@ export function tooltip(c: RepoController): vscode.MarkdownString {
   };
   const link = (codicon: string, label: string, command: string, arg: unknown = c.key) =>
     `[$(${codicon}) ${label}](command:${command}?${encodeURIComponent(JSON.stringify([arg]))})`;
+  const heading = (title: string) => {
+    md.appendMarkdown('\n**');
+    md.appendText(title);
+    md.appendMarkdown('**  \n');
+  };
   const links = (...items: string[]) => {
     md.appendMarkdown('\n---\n\n');
     md.appendMarkdown(items.join(' &nbsp;·&nbsp; '));
@@ -149,8 +154,12 @@ export function tooltip(c: RepoController): vscode.MarkdownString {
   if (c.held) {
     line('file', heldSummary(c.held));
   }
+  if (c.lastError) {
+    const { flight } = c.lastError;
+    line(c.offline ? 'cloud' : 'warning', flight.detail ? `${flightSummary(flight)} — ${flight.detail}` : flightSummary(flight));
+  }
 
-  line('link', c.remote ? shortUrl(c.remote.url) : vscode.l10n.t('no URL to push to'));
+  heading(vscode.l10n.t('Now'));
   if (c.pending === 0) {
     line('check', vscode.l10n.t('no changes'));
   } else {
@@ -169,12 +178,14 @@ export function tooltip(c: RepoController): vscode.MarkdownString {
   if (c.retryAt !== undefined && !c.flying) {
     line('sync', vscode.l10n.t('trying to push again: {0}', when(c.retryAt)));
   }
+
+  heading(vscode.l10n.t('Where'));
+  line('link', c.remote ? shortUrl(c.remote.url) : vscode.l10n.t('no URL to push to'));
+  line('folder', tildify(c.root.fsPath));
+
+  heading(vscode.l10n.t('History'));
   line('cloud-upload', vscode.l10n.t('last push: {0}', c.lastPushAt === undefined ? vscode.l10n.t('unknown') : when(c.lastPushAt)));
   line('history', vscode.l10n.t('last auto-commit: {0}', c.lastAutoAt === undefined ? vscode.l10n.t('none yet') : when(c.lastAutoAt)));
-  if (c.lastError) {
-    const { flight } = c.lastError;
-    line(c.offline ? 'cloud' : 'warning', flight.detail ? `${flightSummary(flight)} — ${flight.detail}` : flightSummary(flight));
-  }
 
   links(
     c.watching ? link('eye-closed', vscode.l10n.t('Pause'), 'apus.toggleWatch') : link('eye', vscode.l10n.t('Watch'), 'apus.toggleWatch'),

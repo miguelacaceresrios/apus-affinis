@@ -3,17 +3,20 @@ import type { ApusBinary } from '../apusBinary';
 import type { Registry } from '../repos/registry';
 import { countdown, LOGO, needsAttention, summary, tooltip, trustedMarkdown } from './describe';
 import { binaryProblem, clock } from './text';
+import { formatCountdown } from '../core/time';
 
 /**
  * El estado del repo activo, a la izquierda de la barra. Compacto a propósito:
  *
- *   ⌃ 10:48          vigilando, al día, último push a las 10:48
- *   ⌃ 3 · en 1:40    3 cambios, auto-commit en 1:40
- *   ⌃ ⏸ 3            en pausa
- *   ⌃ ⟳              subiendo
- *   ⌃ ⌁              sin URL a dónde subir
- *   ⌃ ☁ · en 1:40    sin conexión, vuelve a intentar en 1:40
- *   ⌃ ⚠              falló, no está la carpeta o no está apus (con fondo de advertencia)
+ *   ⌃  ✓ 10:48              vigilando, al día, último push a las 10:48
+ *   ⌃  ✎ 3  ⏱ 1:40          3 cambios, auto-commit en 1:40
+ *   ⌃  ⏸  ✎ 3  ↑1           en pausa, 3 cambios y un commit sin subir
+ *   ⌃  ⟳                    subiendo
+ *   ⌃  ⌁                    sin URL a dónde subir
+ *   ⌃  ☁  ⏱ 1:40            sin conexión, vuelve a intentar en 1:40
+ *   ⌃  ⚠                    falló, no está la carpeta o no está apus (con fondo de advertencia)
+ *
+ * Cada parte va separada por dos espacios, con su ícono, para que se lea de un vistazo.
  *
  * El detalle y las acciones están en el tooltip; un clic abre el menú.
  */
@@ -68,33 +71,43 @@ export class StatusBar implements vscode.Disposable {
       return;
     }
 
-    let text = `$(${LOGO})`;
-    if (c.missing) {
-      text += ' $(warning)';
-    } else if (c.flying) {
-      text += ' $(sync~spin)';
-    } else if (c.held) {
-      text += ' $(shield)';
-    } else if (c.offline) {
-      text += ' $(cloud)';
-    } else if (c.lastError) {
-      text += ' $(warning)';
-    } else if (c.blocked === 'noRemote') {
-      text += ' $(debug-disconnect)';
-    } else if (!c.watching) {
-      text += ' $(debug-pause)';
-    } else if (c.blocked) {
-      text += ' $(circle-slash)';
+    const parts = [`$(${LOGO})`];
+    const state = c.missing
+      ? 'warning'
+      : c.flying
+        ? 'sync~spin'
+        : c.held
+          ? 'shield'
+          : c.offline
+            ? 'cloud'
+            : c.lastError
+              ? 'warning'
+              : c.blocked === 'noRemote'
+                ? 'debug-disconnect'
+                : !c.watching
+                  ? 'debug-pause'
+                  : c.blocked
+                    ? 'circle-slash'
+                    : undefined;
+    if (state) {
+      parts.push(`$(${state})`);
     }
-    if (c.pending > 0 && !c.missing) {
-      text += ` ${c.pending}`;
+    if (!c.missing) {
+      if (c.pending > 0) {
+        parts.push(`$(diff-modified) ${c.pending}`);
+      }
+      if (c.ahead > 0) {
+        parts.push(`$(arrow-up)${c.ahead}`);
+      }
     }
+    const at = c.flying ? undefined : (c.nextFlightAt ?? c.retryAt);
     const next = countdown(c);
-    if (next) {
-      text += ` · ${next}`;
-    } else if (c.watching && !c.flying && !c.lastError && !c.blocked && c.pending === 0 && c.lastPushAt !== undefined) {
-      text += ` ${clock(c.lastPushAt)}`;
+    if (at !== undefined) {
+      parts.push(`$(watch) ${formatCountdown(at - Date.now())}`);
+    } else if (c.watching && !state && c.pending === 0 && c.ahead === 0 && c.lastPushAt !== undefined) {
+      parts.push(`$(check) ${clock(c.lastPushAt)}`);
     }
+    const text = parts.join('  ');
 
     // El tooltip se rearma si cambió el repo, fuera de la cuenta regresiva, o cada 15 s para los "hace 5 min".
     const fresh = !tick || this.shown !== c.key || Date.now() - this.tooltipAt >= 15_000;
