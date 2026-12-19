@@ -113,12 +113,10 @@
   "Change Folder…": "Cambiar carpeta…",
   "URL": "URL",
   "Click to change where it pushes.": "Clic para cambiar a dónde sube.",
-  "{0} remotes and none is origin": "{0} remotos y ninguno es origin",
   "not connected": "sin conectar",
   "Click to connect the URL to push to.": "Clic para conectar la URL a dónde subir.",
   "Branch": "Rama",
   "HEAD detached": "HEAD desprendido",
-  "{0}, not published yet": "{0}, todavía sin publicar",
   "last push: {0}": "último push: {0}",
   "unknown": "sin datos",
   "Auto-commits": "Commits automáticos",
@@ -220,7 +218,6 @@
   "apus · choose a repository": "apus · elegí un repo",
   "no connection to the remote": "sin conexión con el remoto",
   "No connection": "Sin conexión",
-  "trying again at {0}": "vuelve a intentar a las {0}",
   "The commits stay here, and apus pushes them when it can reach the remote. Click to try now.": "Los commits quedan acá, y apus los sube cuando puede llegar al remoto. Clic para intentar ahora.",
   "The commits stay here. Click to try again.": "Los commits quedan acá. Clic para volver a intentar.",
   "apus · {0}: no connection to the remote. apus will try again on its own.": "apus · {0}: sin conexión con el remoto. apus vuelve a intentar solo.",
@@ -243,5 +240,11 @@
   "the push failed": "el push falló",
   "GPG needs your passphrase to sign. Push by hand once, and auto-commits go on": "GPG necesita tu contraseña para firmar. Subí a mano una vez y los auto-commits siguen",
   "Not now": "Ahora no",
-  "apus · {0}: push it on its own? When it has been quiet for {1}, apus commits and pushes it.": "apus · {0}: ¿lo subo solo? Cuando lleve {1} quieto, apus hace commit y push."
+  "apus · {0}: push it on its own? When it has been quiet for {1}, apus commits and pushes it.": "apus · {0}: ¿lo subo solo? Cuando lleve {1} quieto, apus hace commit y push.",
+  "retry at {0}": "reintenta a las {0}",
+  "no origin": "sin origin",
+  "{0} (local)": "{0} (local)",
+  "not installed": "no instalado",
+  "wrong file": "archivo equivocado",
+  "check apus.path": "revisá apus.path"
 }

@@ -120,6 +120,18 @@ export function binaryProblem(problem: BinaryProblem, path = ''): string {
   }
 }
 
+/** Para la vista: dos o tres palabras. El detalle va en binaryProblem(). */
+export function shortBinaryProblem(problem: BinaryProblem): string {
+  switch (problem) {
+    case 'notOnPath':
+      return vscode.l10n.t('not installed');
+    case 'windowBinary':
+      return vscode.l10n.t('wrong file');
+    default:
+      return vscode.l10n.t('check apus.path');
+  }
+}
+
 export function blockReason(reason: BlockReason): string {
   switch (reason) {
     case 'untrusted':

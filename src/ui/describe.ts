@@ -92,6 +92,30 @@ export function summary(c: RepoController): string {
   return parts.join(' · ');
 }
 
+/**
+ * La misma línea, recortada para la vista, que corta lo largo con "…":
+ * "pausado · 7 · ↑1 · 10:48". El texto entero queda en summary().
+ */
+export function shortSummary(c: RepoController): string {
+  const parts = [look(c).state];
+  if (c.missing) {
+    return parts[0]!;
+  }
+  if (c.pending > 0) {
+    parts.push(String(c.pending));
+  }
+  if (c.ahead > 0) {
+    parts.push(`↑${c.ahead}`);
+  }
+  const next = countdown(c);
+  if (next) {
+    parts.push(next);
+  } else if (c.lastPushAt !== undefined) {
+    parts.push(clock(c.lastPushAt));
+  }
+  return parts.join(' · ');
+}
+
 export function tooltip(c: RepoController): vscode.MarkdownString {
   const md = trustedMarkdown();
   const { icon, state } = look(c);

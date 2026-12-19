@@ -6,9 +6,20 @@ import { formatRelative } from '../core/time';
 import type { Registry } from '../repos/registry';
 import type { RepoController } from '../repos/repoController';
 import type { LostFolder } from '../repos/types';
-import { look, needsAttention, summary, tooltip } from './describe';
+import { look, needsAttention, shortSummary, summary, tooltip } from './describe';
 import { heldSummary, location, ruleText } from './safety';
-import { binaryProblem, clock, flightSummary, locale, lostReason, reposWithChanges, tildify, unpushed, when } from './text';
+import {
+  binaryProblem,
+  clock,
+  shortBinaryProblem,
+  flightSummary,
+  locale,
+  lostReason,
+  reposWithChanges,
+  tildify,
+  unpushed,
+  when,
+} from './text';
 
 type Field = 'held' | 'error' | 'nested' | 'gone' | 'folder' | 'url' | 'branch' | 'history';
 
@@ -130,10 +141,15 @@ export class ReposView implements vscode.TreeDataProvider<Node>, vscode.Disposab
     const lookup = this.binary.state;
     const item = new vscode.TreeItem(vscode.l10n.t('apus is not available'));
     item.id = 'problem';
-    item.description = lookup && !lookup.ok ? binaryProblem(lookup.problem, lookup.path) : undefined;
+    item.description = lookup && !lookup.ok ? shortBinaryProblem(lookup.problem) : undefined;
     item.iconPath = new vscode.ThemeIcon('warning', warningColor);
     item.command = { command: 'apus.fixBinary', title: vscode.l10n.t('Fix…') };
-    item.tooltip = vscode.l10n.t('Click to install or locate apus.');
+    item.tooltip = [
+      lookup && !lookup.ok ? binaryProblem(lookup.problem, lookup.path) : undefined,
+      vscode.l10n.t('Click to install or locate apus.'),
+    ]
+      .filter(Boolean)
+      .join('\n');
     return item;
   }
 
@@ -146,11 +162,11 @@ export class ReposView implements vscode.TreeDataProvider<Node>, vscode.Disposab
     );
     const { icon, color } = look(c);
     item.id = `repo:${c.key}`;
-    item.description = summary(c);
+    item.description = shortSummary(c);
     item.iconPath = new vscode.ThemeIcon(icon, color ? new vscode.ThemeColor(color) : undefined);
     item.contextValue = ['apusRepo', c.missing ? 'missing' : c.watching ? 'watching' : 'paused', c.browseUrl() ? 'web' : ''].join(';');
     item.accessibilityInformation = {
-      label: `${c.name}: ${item.description}${needsAttention(c) ? `. ${vscode.l10n.t('Needs your attention.')}` : ''}`,
+      label: `${c.name}: ${summary(c)}${needsAttention(c) ? `. ${vscode.l10n.t('Needs your attention.')}` : ''}`,
     };
     return item;
   }
@@ -249,7 +265,7 @@ function detailItem(c: RepoController, field: Field): vscode.TreeItem {
       const flight = c.lastError!.flight;
       if (c.offline) {
         item.label = vscode.l10n.t('No connection');
-        item.description = c.retryAt !== undefined ? vscode.l10n.t('trying again at {0}', clock(c.retryAt)) : flightSummary(flight);
+        item.description = c.retryAt !== undefined ? vscode.l10n.t('retry at {0}', clock(c.retryAt)) : flightSummary(flight);
         item.iconPath = new vscode.ThemeIcon('cloud');
         item.tooltip = [
           flightSummary(flight),
@@ -293,8 +309,7 @@ function detailItem(c: RepoController, field: Field): vscode.TreeItem {
         item.tooltip = `${shortUrl(c.remote.url)} (${c.remote.name})\n${vscode.l10n.t('Click to change where it pushes.')}`;
         item.contextValue = c.browseUrl() ? 'apus.detail.url;web' : 'apus.detail.url';
       } else {
-        item.description =
-          c.remoteNames.length > 1 ? vscode.l10n.t('{0} remotes and none is origin', c.remoteNames.length) : vscode.l10n.t('not connected');
+        item.description = c.remoteNames.length > 1 ? vscode.l10n.t('no origin') : vscode.l10n.t('not connected');
         item.iconPath = new vscode.ThemeIcon('debug-disconnect', warningColor);
         item.tooltip = vscode.l10n.t('Click to connect the URL to push to.');
       }
@@ -303,21 +318,26 @@ function detailItem(c: RepoController, field: Field): vscode.TreeItem {
 
     case 'branch': {
       item.label = vscode.l10n.t('Branch');
-      const ahead = c.ahead > 0 ? ` · ${unpushed(c.ahead)}` : '';
+      const ahead = c.ahead > 0 ? ` ↑${c.ahead}` : '';
       item.description = !c.branch
         ? vscode.l10n.t('HEAD detached')
         : c.upstream
-          ? `${c.branch} → ${c.upstream}${ahead}`
-          : vscode.l10n.t('{0}, not published yet', c.branch);
+          ? `${c.branch}${ahead}`
+          : vscode.l10n.t('{0} (local)', c.branch);
       item.iconPath = new vscode.ThemeIcon('git-branch');
-      item.tooltip = vscode.l10n.t('last push: {0}', c.lastPushAt === undefined ? vscode.l10n.t('unknown') : when(c.lastPushAt));
+      item.tooltip = [
+        c.branch && c.upstream ? `${c.branch} → ${c.upstream}` : undefined,
+        c.ahead > 0 ? unpushed(c.ahead) : undefined,
+        vscode.l10n.t('last push: {0}', c.lastPushAt === undefined ? vscode.l10n.t('unknown') : when(c.lastPushAt)),
+      ]
+        .filter(Boolean)
+        .join('\n');
       break;
     }
 
     case 'history':
       item.label = vscode.l10n.t('Auto-commits');
-      item.description =
-        c.lastAutoAt === undefined ? vscode.l10n.t('none yet') : vscode.l10n.t('last one {0}', formatRelative(c.lastAutoAt, locale()));
+      item.description = c.lastAutoAt === undefined ? vscode.l10n.t('none yet') : formatRelative(c.lastAutoAt, locale());
       item.iconPath = new vscode.ThemeIcon('history');
       item.tooltip = vscode.l10n.t('Click to see them.');
       item.command = command('apus.showLog', vscode.l10n.t('Auto-commits'));
