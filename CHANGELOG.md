@@ -2,6 +2,13 @@
 
 Notable changes to Apus affinis. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.7.1 - 2026-12-19
+
+**Changed**
+
+- Shorter texts in the Apus view, like `paused · 7 · ↑1 · 10:48` or `main ↑1`, so they no longer get cut off. The full text is in the tooltip.
+- A shorter README, as a quick manual, with a banner.
+
 ## 0.7.0 - 2026-12-18
 
 **Added**
